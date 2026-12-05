@@ -1,0 +1,3065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Science Museum Quest | Live London Team Photo Hunt</title>
+  <!-- Supabase JS v2 SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* ======================================================================
+       1. DESIGN TOKENS & SYSTEM UI RESET
+       ====================================================================== */
+    :root {
+      --bg-primary: #070d19;
+      --bg-secondary: #0e172a;
+      --bg-card: #131f38;
+      --bg-card-hover: #192847;
+      --bg-input: #09101f;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.38);
+      --accent-cyan: #06b6d4;
+      --accent-cyan-bright: #22d3ee;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-violet: #8b5cf6;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 22px;
+      --radius-full: 9999px;
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.13), transparent 38%),
+        radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.11), transparent 38%),
+        radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      color: var(--text-primary);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent-cyan-bright);
+      outline-offset: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ======================================================================
+       2. LAYOUT & STATUS BAR
+       ====================================================================== */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    .panel {
+      background: rgba(19, 31, 56, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .status-banner {
+      background: rgba(14, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 16px;
+      font-size: 12px;
+    }
+
+    .status-banner-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+    }
+
+    .conn-pill.live {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .conn-pill.offline {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .conn-pill.connecting {
+      background: rgba(6, 182, 212, 0.16);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+
+    .banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: #1e293b;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .mini-chip-btn:hover {
+      background: #273549;
+      color: #ffffff;
+    }
+
+    /* ======================================================================
+       3. LOBBY VIEW
+       ====================================================================== */
+    .lobby-wrap {
+      flex: 1;
+      padding-top: 22px;
+      padding-bottom: 40px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: var(--accent-cyan-bright);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      background: linear-gradient(135deg, #ffffff 15%, #67e8f9 65%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      margin: 8px auto 0;
+      max-width: 620px;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .setup-card {
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--accent-cyan-bright);
+      outline: none;
+    }
+
+    .code-input {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-cyan-bright);
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .team-card {
+      padding: 14px;
+      border-radius: var(--radius-lg);
+      background: rgba(19, 31, 56, 0.85);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .team-card:hover {
+      background: var(--bg-card-hover);
+      transform: translateY(-1px);
+    }
+
+    .team-card.selected {
+      background: rgba(25, 40, 71, 0.98);
+      border-color: var(--accent-cyan-bright);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25);
+    }
+
+    .team-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .team-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .team-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .team-name {
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-motto {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .lobby-actions {
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lobby-actions-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 13px;
+      transition: filter 0.15s ease, transform 0.12s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #273549;
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+    }
+
+    .btn-danger-soft {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+    }
+
+    /* ======================================================================
+       4. GAME ARENA & STICKY HEADER
+       ====================================================================== */
+    .game-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 86px;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 13, 25, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 16px;
+    }
+
+    .top-bar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: #1e293b;
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: #273549;
+      color: #ffffff;
+    }
+
+    .identity-text {
+      min-width: 0;
+    }
+
+    .identity-title {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .identity-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .blitz-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-full);
+      background: var(--accent-amber);
+      color: #090d16;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .timer-pill.urgent {
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(6, 182, 212, 0.16);
+      border: 1px solid rgba(6, 182, 212, 0.38);
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--accent-cyan-bright);
+    }
+
+    .broadcast-bar {
+      max-width: 1120px;
+      margin: 8px auto 0;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #fde68a;
+    }
+
+    .broadcast-badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-amber);
+      color: #090d16;
+      font-weight: 800;
+      font-size: 10px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .arena-main {
+      flex: 1;
+      padding-top: 18px;
+    }
+
+    /* ======================================================================
+       5. CHALLENGES TAB
+       ====================================================================== */
+    .progress-card {
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .progress-bar-track {
+      width: 240px;
+      max-width: 100%;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--bg-input);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06b6d4, #10b981);
+      transition: width 0.35s ease;
+    }
+
+    .filter-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .filter-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      padding: 7px 14px;
+      border-radius: var(--radius-full);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .filter-pill:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .filter-pill.active {
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      color: #06101e;
+    }
+
+    .challenges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .challenge-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .challenge-card.completed {
+      border-color: rgba(16, 185, 129, 0.48);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .challenge-card.wildcard {
+      border-color: rgba(245, 158, 11, 0.42);
+    }
+
+    .challenge-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .gallery-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent-cyan-bright);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .gallery-tag.wild {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    .pts-badge {
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      background: rgba(6, 182, 212, 0.16);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: var(--accent-cyan-bright);
+      font-weight: 800;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .pts-badge.blitz {
+      background: var(--accent-amber);
+      border-color: var(--accent-amber);
+      color: #090d16;
+    }
+
+    .challenge-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .challenge-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .card-btn-pair {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .completed-thumb-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .completed-thumb-row img {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    /* ======================================================================
+       6. LIVE PHOTO FEED TAB
+       ====================================================================== */
+    .feed-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .feed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .photo-card {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-card-head {
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .photo-author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mini-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .photo-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--bg-input);
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .photo-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .photo-media:hover img {
+      transform: scale(1.03);
+    }
+
+    .photo-challenge-chip {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 13, 25, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--accent-cyan-bright);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .photo-body {
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .empty-box {
+      padding: 44px 20px;
+      text-align: center;
+    }
+
+    /* ======================================================================
+       7. LEADERBOARD TAB
+       ====================================================================== */
+    .leaderboard-card {
+      padding: 20px;
+    }
+
+    .podium {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      align-items: end;
+      padding: 16px 8px 22px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+
+    .podium-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .podium-pedestal {
+      width: 100%;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 1px solid var(--border-subtle);
+      border-bottom: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 10px;
+      margin-top: 8px;
+    }
+
+    .rank-badge {
+      padding: 2px 9px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .bar-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 9px;
+      border-radius: var(--radius-full);
+      background: #050912;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      transition: width 0.4s ease;
+    }
+
+    /* ======================================================================
+       8. GAME MASTER TAB
+       ====================================================================== */
+    .gm-section {
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .gm-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .gm-box {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .gm-box h3 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .audit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .audit-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .audit-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      flex-shrink: 0;
+      cursor: zoom-in;
+    }
+
+    /* ======================================================================
+       9. BOTTOM NAVIGATION, MODALS & CODE BLOCKS
+       ====================================================================== */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: rgba(7, 13, 25, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-subtle);
+      padding: 6px 10px;
+    }
+
+    .bottom-nav-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .nav-btn {
+      position: relative;
+      padding: 7px 4px;
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-btn.active {
+      color: var(--accent-cyan-bright);
+      background: rgba(6, 182, 212, 0.14);
+    }
+
+    .nav-count {
+      position: absolute;
+      top: 3px;
+      right: 16%;
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+      background: #ec4899;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 7, 18, 0.84);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: var(--radius-xl);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-prompt-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .preview-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: var(--radius-lg);
+      background: var(--bg-input);
+      border: 2px dashed var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-placeholder {
+      text-align: center;
+      padding: 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .capture-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sql-box {
+      background: #050912;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #a5f3fc;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 210px;
+      overflow-y: auto;
+      margin: 8px 0 12px;
+    }
+
+    /* Toast Stack */
+    .toast-stack {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      width: 92%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-card);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Connection & Setup Status Bar -->
+    <div class="status-banner" role="status" aria-live="polite">
+      <div class="status-banner-inner">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span id="conn-badge" class="conn-pill connecting">
+            <span class="status-dot"></span>
+            <span id="conn-badge-text">Connecting to Supabase...</span>
+          </span>
+          <span id="conn-detail-text" class="mono" style="color: var(--text-muted); font-size: 11px;"></span>
+        </div>
+
+        <div class="banner-actions">
+          <button id="btn-open-setup-guide" type="button" class="mini-chip-btn">
+            SQL &amp; Bucket Setup
+          </button>
+          <button id="btn-open-settings" type="button" class="mini-chip-btn" title="Configure Supabase Credentials">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            Keys
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Stack -->
+    <div id="toast-stack" class="toast-stack"></div>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 1: LOBBY & SQUAD SELECTION                                    -->
+    <!-- ================================================================== -->
+    <section id="lobby-view" class="lobby-wrap container">
+      <header class="hero">
+        <div class="hero-tag">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+            <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(35 12 12)"></ellipse>
+            <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-35 12 12)"></ellipse>
+          </svg>
+          London Science Museum • Exhibition Road
+        </div>
+        <h1>SCIENCE MUSEUM QUEST</h1>
+        <p>Six teams competing live across the galleries of the London Science Museum. Snap creative team photos, unlock wildcards, and top the real-time leaderboard.</p>
+      </header>
+
+      <div class="panel setup-card">
+        <div class="setup-grid">
+          <div>
+            <label class="field-label" for="session-code-input">Expedition Session Code</label>
+            <div class="input-row">
+              <input id="session-code-input" type="text" maxlength="16" value="LONDON26" class="text-input code-input" />
+              <button id="btn-random-code" type="button" class="btn btn-secondary" title="Generate new session code">New Code</button>
+            </div>
+            <p class="field-hint">Share this code with all 6 squads so every phone syncs live.</p>
+          </div>
+
+          <div>
+            <label class="field-label" for="player-name-input">Player / Captain Name</label>
+            <input id="player-name-input" type="text" maxlength="24" placeholder="e.g. Ada, Michael, Rosalind..." class="text-input" />
+            <p class="field-hint">Displayed on every photo challenge your squad submits.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2 class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Choose One of Six Museum Squads
+        </h2>
+        <span class="field-hint">6 Squads Ready</span>
+      </div>
+
+      <div id="lobby-teams-grid" class="teams-grid"></div>
+
+      <div class="panel lobby-actions">
+        <button id="btn-open-gm-prompt" type="button" class="btn btn-amber">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M2 19h20L19 7l-5 5-2-7-2 7-5-5-3 12z"></path>
+          </svg>
+          Game Master / Host
+        </button>
+
+        <div class="lobby-actions-right">
+          <button id="btn-quick-demo" type="button" class="btn btn-secondary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Quick Solo Demo
+          </button>
+          <button id="btn-start-hunt" type="button" class="btn btn-primary">
+            Join Expedition
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 2: ACTIVE GAME ARENA                                          -->
+    <!-- ================================================================== -->
+    <section id="game-view" class="game-wrap hidden">
+      <header class="top-bar">
+        <div class="top-bar-inner">
+          <div class="top-left">
+            <button id="btn-back-lobby" type="button" class="icon-btn" title="Back to Lobby / Switch Team">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
+            <div id="top-identity-slot" class="top-left"></div>
+          </div>
+
+          <div class="top-right">
+            <div id="blitz-indicator" class="blitz-pill hidden">2X BLITZ</div>
+            <div id="timer-pill" class="timer-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15 15"></polyline>
+              </svg>
+              <span id="timer-readout">60:00</span>
+            </div>
+            <div id="score-pill" class="score-pill">
+              <span id="team-score-readout">0</span>
+              <span style="font-size: 10px; opacity: 0.85;">PTS</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="broadcast-bar" class="broadcast-bar hidden">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+            <span class="broadcast-badge">GM Broadcast</span>
+            <span id="broadcast-message-text" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+          </div>
+          <button id="btn-dismiss-broadcast" type="button" style="color: #fde68a; font-weight: 700; padding: 0 4px;">✕</button>
+        </div>
+      </header>
+
+      <main class="arena-main container">
+        <!-- TAB 1: CHALLENGES -->
+        <div id="tab-challenges">
+          <div class="panel progress-card">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700;">
+                <span style="color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Squad Progress</span>
+                <span id="progress-label" style="color: var(--accent-cyan-bright);">0 / 16 Completed</span>
+              </div>
+              <div class="progress-bar-track">
+                <div id="progress-bar-fill" class="progress-bar-fill"></div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button id="btn-sync-now" type="button" class="btn btn-secondary" style="padding: 8px 12px; font-size: 12px;">
+                Refresh Sync
+              </button>
+            </div>
+          </div>
+
+          <div id="floor-filters" class="filter-strip">
+            <button type="button" class="filter-pill active" data-filter="ALL">All (16)</button>
+            <button type="button" class="filter-pill" data-filter="REMAINING">Remaining</button>
+            <button type="button" class="filter-pill" data-filter="Level 0">Level 0 • Space &amp; Modern World</button>
+            <button type="button" class="filter-pill" data-filter="Level 2">Level 2 • Info Age &amp; Maths</button>
+            <button type="button" class="filter-pill" data-filter="Level 3">Level 3 • Flight</button>
+            <button type="button" class="filter-pill" data-filter="Wildcard">Wildcards (300 pts)</button>
+          </div>
+
+          <div id="challenges-grid" class="challenges-grid"></div>
+        </div>
+
+        <!-- TAB 2: LIVE PHOTO FEED -->
+        <div id="tab-feed" class="hidden">
+          <div class="feed-header">
+            <div>
+              <h2 class="section-title">Live Museum Photo Feed</h2>
+              <p class="field-hint" style="margin-top: 2px;">Real-time stream of snaps from all 6 squads across the Science Museum</p>
+            </div>
+            <select id="feed-team-select" class="select-input" style="width: auto; min-width: 170px; padding: 8px 12px;">
+              <option value="ALL">All 6 Squads</option>
+            </select>
+          </div>
+
+          <div id="feed-empty" class="panel empty-box hidden">
+            <p style="font-weight: 700; font-size: 16px; margin: 0 0 6px;">No photos submitted in this session yet</p>
+            <p class="field-hint">Head to Challenges and tap "Snap Photo" or "Simulate Snap" to log your first entry.</p>
+          </div>
+
+          <div id="feed-grid" class="feed-grid"></div>
+        </div>
+
+        <!-- TAB 3: LEADERBOARD -->
+        <div id="tab-leaderboard" class="hidden">
+          <div class="panel leaderboard-card">
+            <div class="section-head" style="margin-bottom: 12px;">
+              <div>
+                <h2 class="section-title">Six-Squad Standings</h2>
+                <p class="field-hint" style="margin-top: 2px;">Live scores including photo challenges, 2X Blitz multipliers &amp; +50 Creativity Stars</p>
+              </div>
+              <div style="text-align: right;">
+                <span class="field-label" style="margin: 0;">Session</span>
+                <span id="lb-session-code" class="mono" style="font-size: 13px; font-weight: 700; color: var(--accent-cyan-bright);">LONDON26</span>
+              </div>
+            </div>
+
+            <div id="podium-view" class="podium"></div>
+            <div id="bars-view" class="bars-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: GAME MASTER CONTROLS -->
+        <div id="tab-gm" class="hidden">
+          <div class="panel gm-section">
+            <div class="section-head">
+              <div>
+                <span class="gallery-tag wild" style="margin-bottom: 4px;">Host Dashboard</span>
+                <h2 class="section-title">Game Master Controls</h2>
+              </div>
+              <button id="gm-setup-btn" type="button" class="btn btn-secondary">SQL &amp; Storage Helper</button>
+            </div>
+
+            <div class="gm-grid-2">
+              <div class="gm-box">
+                <h3>Countdown Clock &amp; Duration</h3>
+                <div class="btn-row" style="margin-bottom: 10px;">
+                  <button id="gm-start-btn" type="button" class="btn btn-emerald">Start</button>
+                  <button id="gm-pause-btn" type="button" class="btn btn-amber">Pause</button>
+                  <button id="gm-plus5-btn" type="button" class="btn btn-secondary">+5 Min</button>
+                </div>
+                <div class="btn-row" style="margin-bottom: 12px;">
+                  <button type="button" class="btn btn-secondary" style="padding: 7px 10px; font-size: 12px;" data-duration="45">Set 45m</button>
+                  <button type="button" class="btn btn-secondary" style="padding: 7px 10px; font-size: 12px;" data-duration="60">Set 60m</button>
+                  <button type="button" class="btn btn-secondary" style="padding: 7px 10px; font-size: 12px;" data-duration="90">Set 90m</button>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+                  <div>
+                    <div style="font-size: 13px; font-weight: 700; color: #fcd34d;">2X Double Points Blitz</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">Doubles points on new submissions</div>
+                  </div>
+                  <button id="gm-blitz-btn" type="button" class="btn btn-amber">Enable 2X</button>
+                </div>
+              </div>
+
+              <div class="gm-box">
+                <h3>Broadcast Alert to All Phones</h3>
+                <div class="input-row" style="margin-bottom: 8px;">
+                  <input id="gm-broadcast-input" type="text" maxlength="120" placeholder="e.g. 10 minutes left! Head to Energy Hall!" class="text-input" />
+                  <button id="gm-broadcast-send" type="button" class="btn btn-primary">Send</button>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11px;" data-preset="10 minutes left! Head back to Energy Hall (Level 0)!">10 Mins Left</button>
+                  <button type="button" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11px;" data-preset="Bonus +50 Creativity Stars going out for best poses!">Creativity Alert</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel gm-section">
+            <h3 style="margin: 0 0 4px; font-size: 16px; font-weight: 700;">Live Photo Moderation &amp; +50 Creativity Stars</h3>
+            <p class="field-hint" style="margin-bottom: 12px;">Award a +50 Creativity Star bonus to standout photos or delete invalid entries.</p>
+            <div id="gm-audit-list" class="audit-list"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom Navigation -->
+      <nav class="bottom-nav" aria-label="Game sections">
+        <div class="bottom-nav-inner">
+          <button type="button" class="nav-btn active" data-tab="challenges">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+            <span>Challenges</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-tab="feed">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span>Live Feed</span>
+            <span id="nav-feed-count" class="nav-count hidden">0</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-tab="leaderboard">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>Standings</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-tab="gm">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M2 19h20L19 7l-5 5-2-7-2 7-5-5-3 12z"></path>
+            </svg>
+            <span>Game Master</span>
+          </button>
+        </div>
+      </nav>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 1: PHOTO CAPTURE & UPLOAD                                    -->
+    <!-- ================================================================== -->
+    <div id="capture-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <span id="modal-gallery" class="gallery-tag" style="margin-bottom: 4px;"></span>
+            <h3 id="modal-title" style="margin: 0; font-size: 19px; font-weight: 700;"></h3>
+          </div>
+          <button id="btn-close-modal" type="button" class="icon-btn" aria-label="Close modal">✕</button>
+        </div>
+
+        <div id="modal-desc" class="modal-prompt-box"></div>
+
+        <div class="preview-box">
+          <img id="preview-img" class="hidden" alt="Challenge photo preview" />
+          <div id="preview-placeholder" class="preview-placeholder">
+            <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">Take a Photo or Simulate Snap</div>
+            <div>Photos are automatically compressed (~90KB JPEG) for fast museum upload.</div>
+          </div>
+        </div>
+
+        <div class="capture-actions">
+          <label class="btn btn-primary" style="cursor: pointer;">
+            Snap / Choose Photo
+            <input id="camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+          <button id="btn-sim-snap" type="button" class="btn btn-secondary">
+            Simulate Snap
+          </button>
+        </div>
+
+        <button id="btn-submit-proof" type="button" class="btn btn-emerald" style="width: 100%; padding: 13px;" disabled>
+          Upload &amp; Claim +<span id="modal-pts">200</span> PTS
+        </button>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 2: GAME MASTER PIN PROMPT                                    -->
+    <!-- ================================================================== -->
+    <div id="gm-pin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card" style="max-width: 400px;">
+        <div class="modal-head">
+          <div>
+            <span class="gallery-tag wild" style="margin-bottom: 4px;">Organizer Access</span>
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700;">Enter Game Master PIN</h3>
+          </div>
+          <button id="btn-close-pin" type="button" class="icon-btn">✕</button>
+        </div>
+        <p class="field-hint" style="margin-bottom: 12px;">Default Host PIN is <strong style="color: #fcd34d;">1857</strong> (the year the South Kensington Museum opened), or tap "Enter Without PIN" to bypass.</p>
+        <input id="gm-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="1857" class="text-input code-input" style="margin-bottom: 12px;" />
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button id="btn-gm-bypass" type="button" class="btn btn-secondary">Enter Without PIN</button>
+          <button id="btn-gm-verify" type="button" class="btn btn-amber">Unlock Host View</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 3: SUPABASE CREDENTIALS SETTINGS                             -->
+    <!-- ================================================================== -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="gallery-tag" style="margin-bottom: 4px;">Backend Configuration</span>
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700;">Supabase Project Settings</h3>
+          </div>
+          <button id="btn-close-settings" type="button" class="icon-btn">✕</button>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="field-label" for="cfg-url-input">Supabase Project URL</label>
+          <input id="cfg-url-input" type="text" class="text-input mono" style="font-size: 12px;" />
+          <p class="field-hint">Any trailing <span class="mono">/rest/v1/</span> path is automatically normalized.</p>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label class="field-label" for="cfg-key-input">Supabase Anon / Publishable Key</label>
+          <input id="cfg-key-input" type="text" class="text-input mono" style="font-size: 12px;" />
+        </div>
+
+        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+          <button id="btn-reset-default-keys" type="button" class="btn btn-secondary">Restore Pre-Populated Keys</button>
+          <button id="btn-save-settings" type="button" class="btn btn-primary">Save &amp; Reconnect</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 4: ONE-CLICK SUPABASE SQL & BUCKET SETUP HELPER              -->
+    <!-- ================================================================== -->
+    <div id="setup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card" style="max-width: 600px;">
+        <div class="modal-head">
+          <div>
+            <span class="gallery-tag wild" style="margin-bottom: 4px;">1-Minute Database Setup</span>
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700;">Supabase Tables &amp; Storage Bucket</h3>
+          </div>
+          <button id="btn-close-setup" type="button" class="icon-btn">✕</button>
+        </div>
+
+        <p style="font-size: 13px; color: var(--text-secondary); margin: 0 0 8px;">
+          If the status badge shows <strong>Offline Fallback</strong>, run this SQL in your Supabase <strong>SQL Editor</strong> and create a public Storage bucket named <span class="mono" style="color: #67e8f9;">quest-photos</span>:
+        </p>
+
+        <div class="sql-box" id="sql-snippet">-- 1. Create sessions &amp; submissions tables
+create table if not exists quest_sessions (
+  session_code text primary key,
+  end_time bigint,
+  is_running boolean default false,
+  remaining_seconds integer default 3600,
+  double_points boolean default false,
+  broadcast_message text default '',
+  broadcast_id bigint default 0
+);
+
+create table if not exists quest_submissions (
+  id uuid default gen_random_uuid() primary key,
+  session_code text not null,
+  team_id text not null,
+  player_name text not null,
+  challenge_id text not null,
+  challenge_title text not null,
+  points integer not null,
+  bonus_awarded boolean default false,
+  photo_url text not null,
+  created_at timestamptz default now()
+);
+
+alter table quest_sessions enable row level security;
+alter table quest_submissions enable row level security;
+
+create policy "Public access sessions" on quest_sessions for all using (true) with check (true);
+create policy "Public access submissions" on quest_submissions for all using (true) with check (true);
+
+alter publication supabase_realtime add table quest_sessions;
+alter publication supabase_realtime add table quest_submissions;</div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;">
+          <button id="btn-copy-sql" type="button" class="btn btn-primary">Copy SQL Script</button>
+          <button id="btn-recheck-supabase" type="button" class="btn btn-emerald">Test Supabase Connection</button>
+        </div>
+
+        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted);">
+          <strong>Storage Bucket:</strong> In Supabase Storage, create a public bucket called <span class="mono" style="color: #fcd34d;">quest-photos</span> and add a policy allowing <span class="mono">SELECT</span> and <span class="mono">INSERT</span> for <span class="mono">anon</span>. (Even without the bucket, photos automatically fall back to compressed inline JPEGs so the game never breaks!)
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 5: FULLSCREEN PHOTO LIGHTBOX                                 -->
+    <!-- ================================================================== -->
+    <div id="lightbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card" style="max-width: 680px; padding: 14px;">
+        <div class="modal-head" style="margin-bottom: 8px;">
+          <div id="lightbox-caption" style="font-weight: 700; font-size: 14px;"></div>
+          <button id="btn-close-lightbox" type="button" class="icon-btn">✕</button>
+        </div>
+        <img id="lightbox-img" src="" alt="Full size submission" style="width: 100%; max-height: 75vh; object-fit: contain; border-radius: 12px; background: #050912;" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ====================================================================
+         1. PRE-POPULATED SUPABASE CREDENTIALS & URL NORMALIZER
+         ==================================================================== */
+      var DEFAULT_SUPABASE_URL = "https://vgvzmtloszrmzxgbywcu.supabase.co/rest/v1/";
+      var DEFAULT_SUPABASE_KEY = "sb_publishable_GjP970PG4c90x0f7nQA5MQ_goo8ZT9o";
+
+      function normalizeSupabaseUrl(rawUrl) {
+        var clean = String(rawUrl || DEFAULT_SUPABASE_URL).trim();
+        clean = clean.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+        return clean;
+      }
+
+      /* ====================================================================
+         2. SIX SCIENCE MUSEUM SQUADS & SIXTEEN CURATED CHALLENGES
+         ==================================================================== */
+      var TEAMS = [
+        { id: "rocket", name: "Team Rocket", artifact: "Stephenson's Locomotive", color: "#ef4444", grad: "linear-gradient(135deg,#ef4444,#b91c1c)" },
+        { id: "apollo", name: "Team Apollo", artifact: "Apollo 10 Command Module", color: "#2563eb", grad: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
+        { id: "enigma", name: "Team Enigma", artifact: "Codebreakers & Computing", color: "#10b981", grad: "linear-gradient(135deg,#10b981,#047857)" },
+        { id: "babbage", name: "Team Babbage", artifact: "Difference Engine", color: "#f59e0b", grad: "linear-gradient(135deg,#f59e0b,#d97706)" },
+        { id: "faraday", name: "Team Faraday", artifact: "Electromagnetism", color: "#8b5cf6", grad: "linear-gradient(135deg,#8b5cf6,#6d28d9)" },
+        { id: "rosalind", name: "Team Rosalind", artifact: "DNA & X-Ray Crystallography", color: "#06b6d4", grad: "linear-gradient(135deg,#06b6d4,#0e7490)" }
+      ];
+
+      var CHALLENGES = [
+        { id: "c1", title: "Apollo 10 Command Module", floor: "Level 0", gallery: "Exploring Space (Level 0)", points: 200, wildcard: false, desc: "Find the Apollo 10 capsule and strike a dramatic zero-gravity re-entry pose as a squad." },
+        { id: "c2", title: "Stephenson's Rocket", floor: "Level 0", gallery: "Making the Modern World (Level 0)", points: 200, wildcard: false, desc: "Locate Stephenson's Rocket locomotive and pose like Victorian railway pioneers." },
+        { id: "c3", title: "WWII Enigma Machine", floor: "Level 2", gallery: "Information Age (Level 2)", points: 250, wildcard: false, desc: "Find an Enigma cipher machine and spell out a 4-letter secret code with your squad." },
+        { id: "c4", title: "Babbage Difference Engine", floor: "Level 2", gallery: "Mathematics: Winton Gallery (Level 2)", points: 150, wildcard: false, desc: "Stand beside Babbage's Difference Engine No. 2 looking deeply puzzled by mechanical gears." },
+        { id: "c5", title: "Gipsy Moth 'Jason' Wing Pose", floor: "Level 3", gallery: "Flight (Level 3)", points: 250, wildcard: false, desc: "Form an airborne squadron V-shape with arms outstretched beneath Amy Johnson's plane." },
+        { id: "c6", title: "James Watt Beam Engines", floor: "Level 0", gallery: "Energy Hall (Level 0)", points: 100, wildcard: false, desc: "Capture a group shot in Energy Hall with the towering steam beam engines in frame." },
+        { id: "c7", title: "DNA Double Helix Twist", floor: "Level 0", gallery: "Making the Modern World (Level 0)", points: 200, wildcard: false, desc: "Find the DNA double-helix display and weave your squad into a living spiral." },
+        { id: "c8", title: "Ford Model T Road Trip", floor: "Level 0", gallery: "Making the Modern World (Level 0)", points: 150, wildcard: false, desc: "Pose beside the classic Model T as if your whole squad is heading out on a Sunday drive." },
+        { id: "c9", title: "2LO Early Radio Broadcast", floor: "Level 2", gallery: "Information Age (Level 2)", points: 150, wildcard: false, desc: "Find early broadcasting gear and deliver an urgent 'live from South Kensington' bulletin." },
+        { id: "c10", title: "Handley Page Wind Curve", floor: "Level 2", gallery: "Mathematics: Winton Gallery (Level 2)", points: 200, wildcard: false, desc: "Strike a sleek aerodynamic pose beneath the sweeping airflow sculpture in the Maths gallery." },
+        { id: "c11", title: "Supermarine Spitfire Salute", floor: "Level 3", gallery: "Flight (Level 3)", points: 200, wildcard: false, desc: "Spot the Spitfire overhead in Flight and salute together for the camera." },
+        { id: "c12", title: "Lunar Landing Moonwalk", floor: "Level 0", gallery: "Exploring Space (Level 0)", points: 150, wildcard: false, desc: "Capture a mid-bounce or slow-motion lunar walk near the space exploration exhibits." },
+        { id: "c13", title: "Clockmakers' Time Freeze", floor: "Level 2", gallery: "Clockmakers' Museum (Level 2)", points: 150, wildcard: false, desc: "Inside Clockmakers', freeze like antique pocket watches at a dramatic angle." },
+        { id: "c14", title: "WILDCARD: Album Cover Drop", floor: "Wildcard", gallery: "Any Museum Gallery", points: 300, wildcard: true, desc: "Shoot an intense, deadpan indie-band album cover photo using museum architecture." },
+        { id: "c15", title: "WILDCARD: Pocket-Sized Giant", floor: "Wildcard", gallery: "Any Large Exhibit", points: 300, wildcard: true, desc: "Use forced perspective so one teammate appears to hold a giant machine or aircraft." },
+        { id: "c16", title: "WILDCARD: Sportsmanship High-Five", floor: "Wildcard", gallery: "Any Floor", points: 250, wildcard: true, desc: "Capture a celebratory high-five with another squad or friendly team member." }
+      ];
+
+      /* ====================================================================
+         3. APPLICATION STATE & DUAL-MODE SYNC (SUPABASE + OFFLINE FALLBACK)
+         ==================================================================== */
+      var state = {
+        supabaseUrl: normalizeSupabaseUrl(DEFAULT_SUPABASE_URL),
+        supabaseKey: DEFAULT_SUPABASE_KEY,
+        supabaseOnline: false,
+        sessionCode: "LONDON26",
+        playerName: "Explorer",
+        selectedTeamId: "rocket",
+        isGM: false,
+        activeTab: "challenges",
+        activeFilter: "ALL",
+        feedTeamFilter: "ALL",
+        // Session fields matching quest_sessions table
+        endTime: null,
+        isRunning: false,
+        remainingSeconds: 3600,
+        doublePoints: false,
+        broadcastMessage: "",
+        broadcastId: 0,
+        dismissedBroadcastId: 0,
+        // Submissions matching quest_submissions table
+        submissions: [],
+        // Modal state
+        modalChallengeId: null,
+        pendingDataUrl: null,
+        pendingBlob: null
+      };
+
+      var sbClient = null;
+      var realtimeChannel = null;
+      var localBC = null;
+      var senderId = "tab_" + Math.random().toString(36).slice(2, 9);
+      var clockInterval = null;
+
+      function loadSavedCredentials() {
+        try {
+          var savedUrl = window.localStorage.getItem("SMQ_SB_URL");
+          var savedKey = window.localStorage.getItem("SMQ_SB_KEY");
+          if (savedUrl) state.supabaseUrl = normalizeSupabaseUrl(savedUrl);
+          if (savedKey) state.supabaseKey = savedKey.trim();
+        } catch (e) {}
+      }
+
+      function saveCredentials(url, key) {
+        state.supabaseUrl = normalizeSupabaseUrl(url);
+        state.supabaseKey = String(key || DEFAULT_SUPABASE_KEY).trim();
+        try {
+          window.localStorage.setItem("SMQ_SB_URL", state.supabaseUrl);
+          window.localStorage.setItem("SMQ_SB_KEY", state.supabaseKey);
+        } catch (e) {}
+      }
+
+      function updateConnectionBadge(mode, detail) {
+        var pill = document.getElementById("conn-badge");
+        var txt = document.getElementById("conn-badge-text");
+        var det = document.getElementById("conn-detail-text");
+        pill.className = "conn-pill " + mode;
+        if (mode === "live") {
+          txt.textContent = "Supabase Live";
+          det.textContent = detail || "Realtime & Storage Connected";
+        } else if (mode === "offline") {
+          txt.textContent = "Offline Fallback";
+          det.textContent = detail || "Using localStorage + BroadcastChannel";
+        } else {
+          txt.textContent = "Connecting to Supabase...";
+          det.textContent = detail || "";
+        }
+      }
+
+      async function initSupabaseClient() {
+        updateConnectionBadge("connecting", state.supabaseUrl);
+        state.supabaseOnline = false;
+
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+          updateConnectionBadge("offline", "Supabase SDK unavailable — Local Mode");
+          return false;
+        }
+
+        try {
+          sbClient = window.supabase.createClient(state.supabaseUrl, state.supabaseKey, {
+            realtime: { params: { eventsPerSecond: 10 } }
+          });
+
+          // Probe quest_sessions table to confirm tables exist and credentials work
+          var probe = await sbClient.from("quest_sessions").select("session_code").limit(1);
+          if (probe.error) {
+            console.warn("Supabase probe warning:", probe.error.message);
+            state.supabaseOnline = false;
+            updateConnectionBadge("offline", "Tables not found yet — Click 'SQL & Bucket Setup'");
+            return false;
+          }
+
+          state.supabaseOnline = true;
+          updateConnectionBadge("live", "Synced • " + state.supabaseUrl.replace("https://", ""));
+          return true;
+        } catch (err) {
+          console.warn("Supabase connection error:", err);
+          state.supabaseOnline = false;
+          updateConnectionBadge("offline", "Network fallback active");
+          return false;
+        }
+      }
+
+      /* ====================================================================
+         4. SESSION & SUBMISSION DATA LAYER (SUPABASE + LOCAL FALLBACK)
+         ==================================================================== */
+      function localStorageKey(code) {
+        return "SMQ_OFFLINE_" + (code || "LONDON26").toUpperCase();
+      }
+
+      function saveLocalSnapshot(notifyTabs) {
+        var payload = {
+          end_time: state.endTime,
+          is_running: state.isRunning,
+          remaining_seconds: state.remainingSeconds,
+          double_points: state.doublePoints,
+          broadcast_message: state.broadcastMessage,
+          broadcast_id: state.broadcastId,
+          submissions: state.submissions
+        };
+        try {
+          window.localStorage.setItem(localStorageKey(state.sessionCode), JSON.stringify(payload));
+        } catch (e) {}
+        if (notifyTabs && localBC) {
+          try {
+            localBC.postMessage({ senderId: senderId, sessionCode: state.sessionCode, payload: payload });
+          } catch (e) {}
+        }
+      }
+
+      function loadLocalSnapshot(code) {
+        try {
+          var raw = window.localStorage.getItem(localStorageKey(code));
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function applySessionRow(row) {
+        if (!row) return;
+        state.endTime = row.end_time ? Number(row.end_time) : null;
+        state.isRunning = Boolean(row.is_running);
+        state.remainingSeconds = typeof row.remaining_seconds === "number" ? row.remaining_seconds : 3600;
+        state.doublePoints = Boolean(row.double_points);
+        state.broadcastMessage = row.broadcast_message || "";
+        state.broadcastId = Number(row.broadcast_id || 0);
+      }
+
+      function computeEffectiveSeconds() {
+        if (state.isRunning && state.endTime) {
+          return Math.max(0, Math.round((state.endTime - Date.now()) / 1000));
+        }
+        return Math.max(0, Math.floor(state.remainingSeconds));
+      }
+
+      async function joinOrCreateSession(code) {
+        state.sessionCode = code;
+
+        // Clean up any previous realtime subscription
+        if (realtimeChannel && sbClient) {
+          try { await sbClient.removeChannel(realtimeChannel); } catch (e) {}
+          realtimeChannel = null;
+        }
+
+        if (state.supabaseOnline && sbClient) {
+          try {
+            // 1. Fetch or initialize quest_sessions row
+            var res = await sbClient
+              .from("quest_sessions")
+              .select("*")
+              .eq("session_code", code)
+              .maybeSingle();
+
+            if (res.error) throw res.error;
+
+            if (!res.data) {
+              var newSession = {
+                session_code: code,
+                end_time: null,
+                is_running: false,
+                remaining_seconds: 3600,
+                double_points: false,
+                broadcast_message: "",
+                broadcast_id: 0
+              };
+              var ins = await sbClient.from("quest_sessions").insert(newSession).select().single();
+              applySessionRow(ins.data || newSession);
+            } else {
+              applySessionRow(res.data);
+            }
+
+            // 2. Fetch existing submissions for this session
+            var subRes = await sbClient
+              .from("quest_submissions")
+              .select("*")
+              .eq("session_code", code)
+              .order("created_at", { ascending: false });
+
+            if (!subRes.error && Array.isArray(subRes.data)) {
+              state.submissions = subRes.data;
+            }
+
+            // 3. Subscribe to Postgres Realtime changes on both tables
+            realtimeChannel = sbClient
+              .channel("smq_room_" + code)
+              .on(
+                "postgres_changes",
+                { event: "*", schema: "public", table: "quest_sessions", filter: "session_code=eq." + code },
+                function (payload) {
+                  if (payload.new) {
+                    applySessionRow(payload.new);
+                    renderAll();
+                  }
+                }
+              )
+              .on(
+                "postgres_changes",
+                { event: "*", schema: "public", table: "quest_submissions", filter: "session_code=eq." + code },
+                function (payload) {
+                  if (payload.eventType === "INSERT" && payload.new) {
+                    var exists = state.submissions.some(function (s) { return s.id === payload.new.id; });
+                    if (!exists) {
+                      state.submissions.unshift(payload.new);
+                      var tm = TEAMS.find(function (t) { return t.id === payload.new.team_id; });
+                      showToast((tm ? tm.name : "A squad") + " captured " + payload.new.challenge_title + "!", "info");
+                    }
+                  } else if (payload.eventType === "UPDATE" && payload.new) {
+                    state.submissions = state.submissions.map(function (s) {
+                      return s.id === payload.new.id ? payload.new : s;
+                    });
+                  } else if (payload.eventType === "DELETE" && payload.old) {
+                    state.submissions = state.submissions.filter(function (s) {
+                      return s.id !== payload.old.id;
+                    });
+                  }
+                  saveLocalSnapshot(false);
+                  renderAll();
+                }
+              )
+              .subscribe(function (status) {
+                if (status === "SUBSCRIBED") {
+                  updateConnectionBadge("live", "Realtime Active • Session " + code);
+                }
+              });
+
+            saveLocalSnapshot(false);
+            return;
+          } catch (err) {
+            console.warn("Falling back to local session:", err);
+            state.supabaseOnline = false;
+            updateConnectionBadge("offline", "Switched to Offline Fallback");
+          }
+        }
+
+        // Offline / Local Fallback
+        var local = loadLocalSnapshot(code);
+        if (local) {
+          applySessionRow(local);
+          state.submissions = Array.isArray(local.submissions) ? local.submissions : [];
+        } else {
+          state.endTime = null;
+          state.isRunning = false;
+          state.remainingSeconds = 3600;
+          state.doublePoints = false;
+          state.broadcastMessage = "";
+          state.broadcastId = 0;
+          state.submissions = [];
+          saveLocalSnapshot(false);
+        }
+      }
+
+      async function updateSessionFields(patch) {
+        Object.assign(state, {
+          endTime: patch.end_time !== undefined ? patch.end_time : state.endTime,
+          isRunning: patch.is_running !== undefined ? patch.is_running : state.isRunning,
+          remainingSeconds: patch.remaining_seconds !== undefined ? patch.remaining_seconds : state.remainingSeconds,
+          doublePoints: patch.double_points !== undefined ? patch.double_points : state.doublePoints,
+          broadcastMessage: patch.broadcast_message !== undefined ? patch.broadcast_message : state.broadcastMessage,
+          broadcastId: patch.broadcast_id !== undefined ? patch.broadcast_id : state.broadcastId
+        });
+
+        saveLocalSnapshot(true);
+        renderAll();
+
+        if (state.supabaseOnline && sbClient) {
+          try {
+            var res = await sbClient
+              .from("quest_sessions")
+              .update(patch)
+              .eq("session_code", state.sessionCode);
+            if (res.error) throw res.error;
+          } catch (err) {
+            console.warn("Session update sync error:", err);
+          }
+        }
+      }
+
+      /* ====================================================================
+         5. IMAGE COMPRESSION (CANVAS -> BLOB + DATA URL) & STORAGE UPLOAD
+         ==================================================================== */
+      function compressImageElement(img, callback) {
+        var canvas = document.createElement("canvas");
+        var maxW = 800;
+        var scale = Math.min(1, maxW / (img.width || maxW));
+        canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
+        canvas.height = Math.max(1, Math.round((img.height || 600) * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        var dataUrl = canvas.toDataURL("image/jpeg", 0.68);
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            callback(null, { dataUrl: dataUrl, blob: blob });
+          }, "image/jpeg", 0.68);
+        } else {
+          callback(null, { dataUrl: dataUrl, blob: null });
+        }
+      }
+
+      function compressUploadedFile(file, callback) {
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var img = new Image();
+          img.onload = function () {
+            compressImageElement(img, callback);
+          };
+          img.onerror = function () {
+            callback(new Error("Could not decode image"));
+          };
+          img.src = ev.target.result;
+        };
+        reader.onerror = function () {
+          callback(new Error("Could not read file"));
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function generateSimulatedSnap(team, challenge, playerName, callback) {
+        var canvas = document.createElement("canvas");
+        canvas.width = 800;
+        canvas.height = 600;
+        var ctx = canvas.getContext("2d");
+
+        var bg = ctx.createLinearGradient(0, 0, 800, 600);
+        bg.addColorStop(0, "#0b1326");
+        bg.addColorStop(0.55, "#172544");
+        bg.addColorStop(1, "#070c17");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 800, 600);
+
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.14)";
+        ctx.lineWidth = 1;
+        for (var x = 0; x <= 800; x += 40) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 600); ctx.stroke();
+        }
+        for (var y = 0; y <= 600; y += 40) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(800, y); ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(400, 275, 135, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = team.color;
+        ctx.stroke();
+
+        var offsets = [-84, -28, 28, 84];
+        for (var i = 0; i < offsets.length; i++) {
+          var cx = 400 + offsets[i];
+          var cy = 290 + (i % 2 === 0 ? -8 : 8);
+          ctx.beginPath();
+          ctx.arc(cx, cy - 36, 16, 0, Math.PI * 2);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.roundRect(cx - 18, cy - 14, 36, 54, 10);
+          ctx.fillStyle = team.color;
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "rgba(7, 13, 25, 0.9)";
+        ctx.fillRect(28, 24, 744, 48);
+        ctx.fillStyle = "#67e8f9";
+        ctx.font = "bold 16px monospace";
+        ctx.fillText("LONDON SCIENCE MUSEUM • " + challenge.gallery.toUpperCase(), 44, 54);
+
+        ctx.fillStyle = "rgba(7, 13, 25, 0.92)";
+        ctx.fillRect(28, 484, 744, 88);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillText(team.name.toUpperCase() + " — " + challenge.title, 44, 520);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "15px sans-serif";
+        ctx.fillText("Captured by " + (playerName || "Explorer") + " • Verified Souvenir Snapshot", 44, 550);
+
+        var dataUrl = canvas.toDataURL("image/jpeg", 0.68);
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            callback({ dataUrl: dataUrl, blob: blob });
+          }, "image/jpeg", 0.68);
+        } else {
+          callback({ dataUrl: dataUrl, blob: null });
+        }
+      }
+
+      async function uploadPhotoAndSubmit(challenge) {
+        var btn = document.getElementById("btn-submit-proof");
+        btn.disabled = true;
+        btn.textContent = "Uploading Photo...";
+
+        var finalPhotoUrl = state.pendingDataUrl;
+
+        // 1. Attempt upload to Supabase Storage bucket 'quest-photos'
+        if (state.supabaseOnline && sbClient && state.pendingBlob) {
+          try {
+            var filePath = state.sessionCode + "/" + state.selectedTeamId + "_" + challenge.id + "_" + Date.now() + ".jpg";
+            var up = await sbClient.storage
+              .from("quest-photos")
+              .upload(filePath, state.pendingBlob, { contentType: "image/jpeg", upsert: true });
+
+            if (!up.error) {
+              var pub = sbClient.storage.from("quest-photos").getPublicUrl(filePath);
+              if (pub && pub.data && pub.data.publicUrl) {
+                finalPhotoUrl = pub.data.publicUrl;
+              }
+            } else {
+              console.warn("Storage bucket fallback to inline JPEG:", up.error.message);
+            }
+          } catch (storageErr) {
+            console.warn("Storage upload error, falling back to inline JPEG:", storageErr);
+          }
+        }
+
+        var pts = state.doublePoints ? challenge.points * 2 : challenge.points;
+        var rowToInsert = {
+          session_code: state.sessionCode,
+          team_id: state.selectedTeamId,
+          player_name: state.playerName,
+          challenge_id: challenge.id,
+          challenge_title: challenge.title,
+          points: pts,
+          bonus_awarded: false,
+          photo_url: finalPhotoUrl
+        };
+
+        // 2. Insert into quest_submissions table (or local fallback)
+        if (state.supabaseOnline && sbClient) {
+          try {
+            var ins = await sbClient.from("quest_submissions").insert(rowToInsert).select().single();
+            if (ins.error) throw ins.error;
+            if (ins.data) {
+              var already = state.submissions.some(function (s) { return s.id === ins.data.id; });
+              if (!already) state.submissions.unshift(ins.data);
+            }
+          } catch (dbErr) {
+            console.warn("DB insert fallback:", dbErr);
+            rowToInsert.id = "local_" + Date.now();
+            rowToInsert.created_at = new Date().toISOString();
+            state.submissions.unshift(rowToInsert);
+          }
+        } else {
+          rowToInsert.id = "local_" + Date.now();
+          rowToInsert.created_at = new Date().toISOString();
+          state.submissions.unshift(rowToInsert);
+        }
+
+        saveLocalSnapshot(true);
+        closeCaptureModal();
+        renderAll();
+        showToast("Submitted! +" + pts + " PTS claimed for your squad!", "success");
+      }
+
+      /* ====================================================================
+         6. INLINE SVG ICONS & UI RENDERING
+         ==================================================================== */
+      function getTeamSvg(teamId, size) {
+        var s = size || 20;
+        var map = {
+          rocket: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="6" rx="2"></rect><path d="M7 11V7l4-2 4 2v4"></path><circle cx="8" cy="19" r="2"></circle><circle cx="16" cy="19" r="2"></circle></svg>',
+          apollo: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>',
+          enigma: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="7.5" cy="15.5" r="5.5"></circle><path d="M21 2l-9.6 9.6"></path><path d="M15.5 7.5l3 3L22 7l-3-3"></path></svg>',
+          babbage: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>',
+          faraday: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>',
+          rosalind: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 15c6.667-6 13.333 0 20-6"></path><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"></path><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"></path><path d="M17 6l-2.5-2.5"></path><path d="M14 8l-1-1"></path><path d="M7 18l2.5 2.5"></path></svg>'
+        };
+        return map[teamId] || map.rocket;
+      }
+
+      function computeStandings() {
+        var map = {};
+        for (var i = 0; i < TEAMS.length; i++) {
+          var t = TEAMS[i];
+          map[t.id] = {
+            team: t,
+            points: 0,
+            completedMap: {},
+            completedCount: 0
+          };
+        }
+        for (var j = 0; j < state.submissions.length; j++) {
+          var sub = state.submissions[j];
+          var entry = map[sub.team_id];
+          if (entry) {
+            entry.points += Number(sub.points || 0) + (sub.bonus_awarded ? 50 : 0);
+            if (!entry.completedMap[sub.challenge_id]) {
+              entry.completedMap[sub.challenge_id] = sub;
+              entry.completedCount += 1;
+            }
+          }
+        }
+        return map;
+      }
+
+      function formatClock(secs) {
+        var safe = Math.max(0, Math.floor(secs));
+        var m = Math.floor(safe / 60);
+        var s = safe % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderLobbyTeams() {
+        var grid = document.getElementById("lobby-teams-grid");
+        var html = "";
+        for (var i = 0; i < TEAMS.length; i++) {
+          var t = TEAMS[i];
+          var selected = state.selectedTeamId === t.id;
+          html +=
+            '<button type="button" class="team-card' + (selected ? " selected" : "") + '" data-select-team="' + t.id + '">' +
+              '<div class="team-avatar" style="background:' + t.grad + ';">' + getTeamSvg(t.id, 22) + "</div>" +
+              '<div class="team-meta">' +
+                '<div class="team-name-row">' +
+                  '<span class="team-name">' + esc(t.name) + "</span>" +
+                  (selected ? '<span style="color:#22d3ee;font-weight:800;font-size:12px;">✓ Selected</span>' : "") +
+                "</div>" +
+                '<div class="team-motto">' + esc(t.artifact) + "</div>" +
+              "</div>" +
+            "</button>";
+        }
+        grid.innerHTML = html;
+
+        var btns = grid.querySelectorAll("[data-select-team]");
+        for (var k = 0; k < btns.length; k++) {
+          btns[k].addEventListener("click", function () {
+            state.selectedTeamId = this.getAttribute("data-select-team");
+            renderLobbyTeams();
+          });
+        }
+      }
+
+      function renderTopBar(standings) {
+        var slot = document.getElementById("top-identity-slot");
+        var scorePill = document.getElementById("score-pill");
+
+        if (state.isGM) {
+          slot.innerHTML =
+            '<div class="mini-avatar" style="background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.45);">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 19h20L19 7l-5 5-2-7-2 7-5-5-3 12z"></path></svg>' +
+            "</div>" +
+            '<div class="identity-text">' +
+              '<div class="identity-title" style="color:#fcd34d;">Game Master Host</div>' +
+              '<div class="identity-sub mono">Session: ' + esc(state.sessionCode) + "</div>" +
+            "</div>";
+          scorePill.classList.add("hidden");
+        } else {
+          var myEntry = standings[state.selectedTeamId] || standings.rocket;
+          var t = myEntry.team;
+          slot.innerHTML =
+            '<div class="mini-avatar" style="background:' + t.grad + ';">' + getTeamSvg(t.id, 17) + "</div>" +
+            '<div class="identity-text">' +
+              '<div class="identity-title">' + esc(t.name) + "</div>" +
+              '<div class="identity-sub">' + esc(state.playerName) + ' • <span class="mono">' + esc(state.sessionCode) + "</span></div>" +
+            "</div>";
+          scorePill.classList.remove("hidden");
+          document.getElementById("team-score-readout").textContent = String(myEntry.points);
+        }
+
+        var secs = computeEffectiveSeconds();
+        document.getElementById("timer-readout").textContent = formatClock(secs);
+        var timerPill = document.getElementById("timer-pill");
+        if (secs <= 300) timerPill.classList.add("urgent");
+        else timerPill.classList.remove("urgent");
+
+        var blitzEl = document.getElementById("blitz-indicator");
+        if (state.doublePoints) blitzEl.classList.remove("hidden");
+        else blitzEl.classList.add("hidden");
+
+        var gmBlitzBtn = document.getElementById("gm-blitz-btn");
+        if (gmBlitzBtn) gmBlitzBtn.textContent = state.doublePoints ? "Disable 2X" : "Enable 2X";
+
+        var bBar = document.getElementById("broadcast-bar");
+        if (state.broadcastMessage && state.broadcastId !== state.dismissedBroadcastId) {
+          document.getElementById("broadcast-message-text").textContent = state.broadcastMessage;
+          bBar.classList.remove("hidden");
+        } else {
+          bBar.classList.add("hidden");
+        }
+      }
+
+      function renderChallengesTab(standings) {
+        var myEntry = standings[state.selectedTeamId] || standings.rocket;
+        var doneCount = myEntry.completedCount;
+        var pct = Math.round((doneCount / CHALLENGES.length) * 100);
+        document.getElementById("progress-label").textContent = doneCount + " / " + CHALLENGES.length + " Completed";
+        document.getElementById("progress-bar-fill").style.width = pct + "%";
+
+        var list = [];
+        for (var i = 0; i < CHALLENGES.length; i++) {
+          var ch = CHALLENGES[i];
+          var isDone = Boolean(myEntry.completedMap[ch.id]);
+          if (state.activeFilter === "ALL") list.push(ch);
+          else if (state.activeFilter === "REMAINING" && !isDone) list.push(ch);
+          else if (state.activeFilter === "Wildcard" && ch.wildcard) list.push(ch);
+          else if (ch.floor === state.activeFilter) list.push(ch);
+        }
+
+        var grid = document.getElementById("challenges-grid");
+        if (list.length === 0) {
+          grid.innerHTML =
+            '<div class="panel empty-box" style="grid-column:1/-1;">' +
+              '<p style="font-weight:700;margin:0 0 4px;">No challenges match this filter</p>' +
+              '<p class="field-hint">Switch back to All (16) to view every museum challenge.</p>' +
+            "</div>";
+          return;
+        }
+
+        var html = "";
+        for (var j = 0; j < list.length; j++) {
+          var item = list[j];
+          var sub = myEntry.completedMap[item.id];
+          var completed = Boolean(sub);
+          var pts = state.doublePoints ? item.points * 2 : item.points;
+
+          html +=
+            '<article class="panel challenge-card' + (completed ? " completed" : "") + (item.wildcard ? " wildcard" : "") + '">' +
+              "<div>" +
+                '<div class="challenge-top">' +
+                  '<span class="gallery-tag' + (item.wildcard ? " wild" : "") + '">' + esc(item.gallery) + "</span>" +
+                  '<span class="pts-badge' + (state.doublePoints ? " blitz" : "") + '">+' + pts + " PTS</span>" +
+                "</div>" +
+                '<h3 class="challenge-title">' + esc(item.title) + "</h3>" +
+                '<p class="challenge-desc">' + esc(item.desc) + "</p>" +
+              "</div>";
+
+          if (completed) {
+            html +=
+              '<div class="completed-thumb-row">' +
+                '<img src="' + sub.photo_url + '" alt="Completed snap" data-lightbox-url="' + sub.photo_url + '" data-lightbox-cap="' + esc(myEntry.team.name + " • " + item.title) + '" />' +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div style="font-size:12px;font-weight:800;color:#6ee7b7;">✓ Completed by Your Squad</div>' +
+                  '<div class="identity-sub">Claimed +' + (Number(sub.points || 0) + (sub.bonus_awarded ? 50 : 0)) + " pts</div>" +
+                "</div>" +
+              "</div>";
+          } else {
+            html +=
+              '<div class="card-btn-pair">' +
+                '<button type="button" class="btn btn-primary" data-open-challenge="' + item.id + '">Snap Photo</button>' +
+                '<button type="button" class="btn btn-secondary" data-quick-sim="' + item.id + '" title="Instant desktop test snap">Simulate Snap</button>' +
+              "</div>";
+          }
+
+          html += "</article>";
+        }
+        grid.innerHTML = html;
+
+        var openBtns = grid.querySelectorAll("[data-open-challenge]");
+        for (var k = 0; k < openBtns.length; k++) {
+          openBtns[k].addEventListener("click", function () {
+            openCaptureModal(this.getAttribute("data-open-challenge"), false);
+          });
+        }
+
+        var simBtns = grid.querySelectorAll("[data-quick-sim]");
+        for (var s = 0; s < simBtns.length; s++) {
+          simBtns[s].addEventListener("click", function () {
+            openCaptureModal(this.getAttribute("data-quick-sim"), true);
+          });
+        }
+
+        bindLightboxTriggers(grid);
+      }
+
+      function renderFeedTab() {
+        var countBadge = document.getElementById("nav-feed-count");
+        if (state.submissions.length > 0) {
+          countBadge.textContent = String(state.submissions.length);
+          countBadge.classList.remove("hidden");
+        } else {
+          countBadge.classList.add("hidden");
+        }
+
+        var filtered = [];
+        for (var i = 0; i < state.submissions.length; i++) {
+          var s = state.submissions[i];
+          if (state.feedTeamFilter === "ALL" || s.team_id === state.feedTeamFilter) {
+            filtered.push(s);
+          }
+        }
+
+        var emptyBox = document.getElementById("feed-empty");
+        var grid = document.getElementById("feed-grid");
+        if (filtered.length === 0) {
+          emptyBox.classList.remove("hidden");
+          grid.innerHTML = "";
+          return;
+        }
+        emptyBox.classList.add("hidden");
+
+        var html = "";
+        for (var j = 0; j < filtered.length; j++) {
+          var sub = filtered[j];
+          var team = TEAMS.find(function (x) { return x.id === sub.team_id; }) || TEAMS[0];
+          var totalPts = Number(sub.points || 0) + (sub.bonus_awarded ? 50 : 0);
+          var timeStr = sub.created_at
+            ? new Date(sub.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "Just now";
+
+          html +=
+            '<article class="panel photo-card">' +
+              '<div class="photo-card-head">' +
+                '<div class="photo-author">' +
+                  '<div class="mini-avatar" style="background:' + team.grad + ';">' + getTeamSvg(team.id, 16) + "</div>" +
+                  '<div class="identity-text">' +
+                    '<div class="identity-title">' + esc(team.name) + "</div>" +
+                    '<div class="identity-sub">' + esc(sub.player_name) + " • " + esc(timeStr) + "</div>" +
+                  "</div>" +
+                "</div>" +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                  (sub.bonus_awarded ? '<span class="pts-badge blitz">★ +50</span>' : "") +
+                  '<span class="pts-badge">+' + totalPts + "</span>" +
+                "</div>" +
+              "</div>" +
+              '<div class="photo-media" data-lightbox-url="' + sub.photo_url + '" data-lightbox-cap="' + esc(team.name + " • " + sub.challenge_title + " (by " + sub.player_name + ")") + '">' +
+                '<img src="' + sub.photo_url + '" alt="' + esc(sub.challenge_title) + '" />' +
+                '<span class="photo-challenge-chip">' + esc(sub.challenge_title) + "</span>" +
+              "</div>" +
+              '<div class="photo-body">' +
+                '<span style="font-size:12px;color:var(--text-secondary);font-weight:600;">' + esc(sub.challenge_title) + "</span>" +
+                '<span class="field-hint" style="margin:0;">Tap to enlarge</span>' +
+              "</div>" +
+            "</article>";
+        }
+        grid.innerHTML = html;
+        bindLightboxTriggers(grid);
+      }
+
+      function renderLeaderboardTab(standings) {
+        document.getElementById("lb-session-code").textContent = state.sessionCode;
+        var sorted = Object.keys(standings).map(function (k) { return standings[k]; });
+        sorted.sort(function (a, b) { return b.points - a.points; });
+
+        var maxPts = Math.max(100, sorted[0] ? sorted[0].points : 100);
+        var podiumOrder = [sorted[1], sorted[0], sorted[2]];
+        var heights = [76, 108, 62];
+        var labels = ["2ND", "1ST", "3RD"];
+        var badgeBg = ["#cbd5e1", "#fbbf24", "#d97706"];
+        var badgeFg = ["#0f172a", "#090d16", "#ffffff"];
+
+        var podHtml = "";
+        for (var i = 0; i < 3; i++) {
+          var entry = podiumOrder[i];
+          if (!entry) {
+            podHtml += "<div></div>";
+            continue;
+          }
+          var t = entry.team;
+          podHtml +=
+            '<div class="podium-slot">' +
+              '<div class="team-avatar" style="background:' + t.grad + ';margin-bottom:6px;">' + getTeamSvg(t.id, 20) + "</div>" +
+              '<div style="font-weight:700;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(t.name) + "</div>" +
+              '<div style="font-weight:800;font-size:12px;color:#22d3ee;">' + entry.points + " pts</div>" +
+              '<div class="podium-pedestal" style="height:' + heights[i] + 'px;">' +
+                '<span class="rank-badge" style="background:' + badgeBg[i] + ";color:" + badgeFg[i] + ';">' + labels[i] + "</span>" +
+              "</div>" +
+            "</div>";
+        }
+        document.getElementById("podium-view").innerHTML = podHtml;
+
+        var barsHtml = "";
+        for (var j = 0; j < sorted.length; j++) {
+          var row = sorted[j];
+          var tm = row.team;
+          var widthPct = Math.max(4, Math.round((row.points / maxPts) * 100));
+          var isMine = !state.isGM && tm.id === state.selectedTeamId;
+          barsHtml +=
+            '<div class="bar-row"' + (isMine ? ' style="border-color:rgba(34,211,238,0.55);"' : "") + ">" +
+              '<div class="bar-row-top">' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                  '<span class="mono" style="font-size:12px;color:var(--text-muted);">#' + (j + 1) + "</span>" +
+                  '<span style="font-weight:700;font-size:14px;">' + esc(tm.name) + "</span>" +
+                  (isMine ? '<span class="gallery-tag" style="padding:2px 7px;font-size:10px;">YOU</span>' : "") +
+                "</div>" +
+                '<div style="font-weight:800;font-size:14px;">' +
+                  row.points + ' pts <span class="field-hint" style="font-weight:500;">(' + row.completedCount + "/16)</span>" +
+                "</div>" +
+              "</div>" +
+              '<div class="bar-track">' +
+                '<div class="bar-fill" style="width:' + widthPct + "%;background:" + tm.color + ';"></div>' +
+              "</div>" +
+            "</div>";
+        }
+        document.getElementById("bars-view").innerHTML = barsHtml;
+      }
+
+      function renderGMTab() {
+        var auditList = document.getElementById("gm-audit-list");
+        if (state.submissions.length === 0) {
+          auditList.innerHTML = '<p class="field-hint">No photo submissions in session ' + esc(state.sessionCode) + ' yet.</p>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < state.submissions.length; i++) {
+          var sub = state.submissions[i];
+          var team = TEAMS.find(function (x) { return x.id === sub.team_id; }) || TEAMS[0];
+          var totalPts = Number(sub.points || 0) + (sub.bonus_awarded ? 50 : 0);
+
+          html +=
+            '<div class="audit-item">' +
+              '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                '<img src="' + sub.photo_url + '" alt="Submission" class="audit-thumb" data-lightbox-url="' + sub.photo_url + '" data-lightbox-cap="' + esc(team.name + " • " + sub.challenge_title) + '" />' +
+                '<div class="identity-text">' +
+                  '<div style="font-weight:700;font-size:13px;">' + esc(team.name) + ' <span style="color:#22d3ee;font-weight:600;">• ' + esc(sub.challenge_title) + "</span></div>" +
+                  '<div class="identity-sub">By ' + esc(sub.player_name) + ' • <span class="mono" style="color:#34d399;">+' + totalPts + " pts</span></div>" +
+                "</div>" +
+              "</div>" +
+              '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+                '<button type="button" class="btn btn-amber" style="padding:7px 10px;font-size:11px;" ' + (sub.bonus_awarded ? "disabled" : "") + ' data-star-sub="' + sub.id + '">' +
+                  (sub.bonus_awarded ? "★ Starred" : "★ +50 Star") +
+                "</button>" +
+                '<button type="button" class="btn btn-danger-soft" style="padding:7px 10px;font-size:11px;" data-del-sub="' + sub.id + '">Delete</button>' +
+              "</div>" +
+            "</div>";
+        }
+        auditList.innerHTML = html;
+
+        var starBtns = auditList.querySelectorAll("[data-star-sub]");
+        for (var sIdx = 0; sIdx < starBtns.length; sIdx++) {
+          starBtns[sIdx].addEventListener("click", async function () {
+            var sid = this.getAttribute("data-star-sub");
+            await awardCreativityStar(sid);
+          });
+        }
+
+        var delBtns = auditList.querySelectorAll("[data-del-sub]");
+        for (var dIdx = 0; dIdx < delBtns.length; dIdx++) {
+          delBtns[dIdx].addEventListener("click", async function () {
+            var did = this.getAttribute("data-del-sub");
+            await deleteSubmission(did);
+          });
+        }
+
+        bindLightboxTriggers(auditList);
+      }
+
+      async function awardCreativityStar(subId) {
+        for (var i = 0; i < state.submissions.length; i++) {
+          if (state.submissions[i].id === subId && !state.submissions[i].bonus_awarded) {
+            state.submissions[i].bonus_awarded = true;
+            break;
+          }
+        }
+        saveLocalSnapshot(true);
+        renderAll();
+        showToast("Awarded +50 Creativity Star!", "success");
+
+        if (state.supabaseOnline && sbClient) {
+          try {
+            await sbClient.from("quest_submissions").update({ bonus_awarded: true }).eq("id", subId);
+          } catch (e) {}
+        }
+      }
+
+      async function deleteSubmission(subId) {
+        state.submissions = state.submissions.filter(function (s) { return s.id !== subId; });
+        saveLocalSnapshot(true);
+        renderAll();
+        showToast("Deleted submission.", "info");
+
+        if (state.supabaseOnline && sbClient) {
+          try {
+            await sbClient.from("quest_submissions").delete().eq("id", subId);
+          } catch (e) {}
+        }
+      }
+
+      function renderAll() {
+        var standings = computeStandings();
+        renderTopBar(standings);
+        renderChallengesTab(standings);
+        renderFeedTab();
+        renderLeaderboardTab(standings);
+        renderGMTab();
+      }
+
+      /* ====================================================================
+         7. MODALS, LIGHTBOX, TOASTS & EVENT BINDINGS
+         ==================================================================== */
+      function showToast(msg, kind) {
+        var stack = document.getElementById("toast-stack");
+        var el = document.createElement("div");
+        el.className = "toast-item";
+        if (kind === "success") el.style.borderColor = "rgba(16, 185, 129, 0.7)";
+        if (kind === "warn") el.style.borderColor = "rgba(245, 158, 11, 0.7)";
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3200);
+      }
+
+      function bindLightboxTriggers(root) {
+        var items = root.querySelectorAll("[data-lightbox-url]");
+        for (var i = 0; i < items.length; i++) {
+          items[i].addEventListener("click", function () {
+            document.getElementById("lightbox-img").src = this.getAttribute("data-lightbox-url");
+            document.getElementById("lightbox-caption").textContent = this.getAttribute("data-lightbox-cap") || "";
+            document.getElementById("lightbox-modal").classList.remove("hidden");
+          });
+        }
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        var tabs = ["challenges", "feed", "leaderboard", "gm"];
+        for (var i = 0; i < tabs.length; i++) {
+          var t = tabs[i];
+          var el = document.getElementById("tab-" + t);
+          if (t === tabName) el.classList.remove("hidden");
+          else el.classList.add("hidden");
+        }
+        var navBtns = document.querySelectorAll(".nav-btn");
+        for (var j = 0; j < navBtns.length; j++) {
+          var b = navBtns[j];
+          if (b.getAttribute("data-tab") === tabName) b.classList.add("active");
+          else b.classList.remove("active");
+        }
+      }
+
+      async function enterArena(asGM) {
+        var codeVal = (document.getElementById("session-code-input").value || "LONDON26").trim().toUpperCase();
+        var nameVal = (document.getElementById("player-name-input").value || "").trim();
+
+        state.isGM = Boolean(asGM);
+        state.playerName = nameVal || (asGM ? "Host" : "Explorer");
+
+        document.getElementById("lobby-view").classList.add("hidden");
+        document.getElementById("game-view").classList.remove("hidden");
+        switchTab(asGM ? "gm" : "challenges");
+
+        await joinOrCreateSession(codeVal || "LONDON26");
+        renderAll();
+      }
+
+      function openCaptureModal(challengeId, autoSim) {
+        if (state.isGM) {
+          showToast("Switch to one of the 6 squads in the lobby to submit photos.", "warn");
+          return;
+        }
+        var standings = computeStandings();
+        var myEntry = standings[state.selectedTeamId] || standings.rocket;
+        if (myEntry.completedMap[challengeId]) {
+          showToast("Your squad has already completed this challenge!", "info");
+          return;
+        }
+
+        var ch = CHALLENGES.find(function (c) { return c.id === challengeId; });
+        if (!ch) return;
+
+        state.modalChallengeId = ch.id;
+        state.pendingDataUrl = null;
+        state.pendingBlob = null;
+
+        var pts = state.doublePoints ? ch.points * 2 : ch.points;
+        var gTag = document.getElementById("modal-gallery");
+        gTag.textContent = ch.gallery;
+        gTag.className = "gallery-tag" + (ch.wildcard ? " wild" : "");
+        document.getElementById("modal-title").textContent = ch.title;
+        document.getElementById("modal-desc").textContent = ch.desc;
+        document.getElementById("modal-pts").textContent = String(pts);
+        document.getElementById("camera-input").value = "";
+
+        var imgEl = document.getElementById("preview-img");
+        imgEl.src = "";
+        imgEl.classList.add("hidden");
+        document.getElementById("preview-placeholder").classList.remove("hidden");
+
+        var submitBtn = document.getElementById("btn-submit-proof");
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = 'Upload &amp; Claim +<span id="modal-pts">' + pts + "</span> PTS";
+
+        document.getElementById("capture-modal").classList.remove("hidden");
+
+        if (autoSim) {
+          generateSimulatedSnap(myEntry.team, ch, state.playerName, function (res) {
+            setPreviewMedia(res.dataUrl, res.blob);
+          });
+        }
+      }
+
+      function closeCaptureModal() {
+        document.getElementById("capture-modal").classList.add("hidden");
+        state.modalChallengeId = null;
+        state.pendingDataUrl = null;
+        state.pendingBlob = null;
+      }
+
+      function setPreviewMedia(dataUrl, blob) {
+        state.pendingDataUrl = dataUrl;
+        state.pendingBlob = blob || null;
+        var imgEl = document.getElementById("preview-img");
+        imgEl.src = dataUrl;
+        imgEl.classList.remove("hidden");
+        document.getElementById("preview-placeholder").classList.add("hidden");
+        document.getElementById("btn-submit-proof").disabled = false;
+      }
+
+      function startClockTicker() {
+        if (clockInterval) clearInterval(clockInterval);
+        clockInterval = setInterval(function () {
+          var secs = computeEffectiveSeconds();
+          document.getElementById("timer-readout").textContent = formatClock(secs);
+          var pill = document.getElementById("timer-pill");
+          if (secs <= 300) pill.classList.add("urgent");
+          else pill.classList.remove("urgent");
+        }, 1000);
+      }
+
+      function bindEvents() {
+        document.getElementById("btn-random-code").addEventListener("click", function () {
+          var words = ["LONDON", "APOLLO", "ROCKET", "ENIGMA", "WINTON"];
+          var pick = words[Math.floor(Math.random() * words.length)];
+          var num = Math.floor(10 + Math.random() * 89);
+          document.getElementById("session-code-input").value = pick + num;
+        });
+
+        document.getElementById("btn-start-hunt").addEventListener("click", function () {
+          enterArena(false);
+        });
+
+        document.getElementById("btn-quick-demo").addEventListener("click", function () {
+          if (!document.getElementById("player-name-input").value.trim()) {
+            document.getElementById("player-name-input").value = "Captain Ada";
+          }
+          enterArena(false);
+        });
+
+        // Game Master PIN modal
+        document.getElementById("btn-open-gm-prompt").addEventListener("click", function () {
+          document.getElementById("gm-pin-input").value = "";
+          document.getElementById("gm-pin-modal").classList.remove("hidden");
+        });
+        document.getElementById("btn-close-pin").addEventListener("click", function () {
+          document.getElementById("gm-pin-modal").classList.add("hidden");
+        });
+        document.getElementById("btn-gm-bypass").addEventListener("click", function () {
+          document.getElementById("gm-pin-modal").classList.add("hidden");
+          enterArena(true);
+        });
+        document.getElementById("btn-gm-verify").addEventListener("click", function () {
+          var val = document.getElementById("gm-pin-input").value.trim();
+          if (val === "1857" || val === "") {
+            document.getElementById("gm-pin-modal").classList.add("hidden");
+            enterArena(true);
+          } else {
+            showToast("Incorrect PIN (Hint: 1857)", "warn");
+          }
+        });
+
+        document.getElementById("btn-back-lobby").addEventListener("click", function () {
+          document.getElementById("game-view").classList.add("hidden");
+          document.getElementById("lobby-view").classList.remove("hidden");
+          renderLobbyTeams();
+        });
+
+        document.getElementById("btn-sync-now").addEventListener("click", async function () {
+          await joinOrCreateSession(state.sessionCode);
+          renderAll();
+          showToast("Synced latest scores & photos!", "info");
+        });
+
+        // Navigation & Filters
+        var navBtns = document.querySelectorAll(".nav-btn");
+        for (var i = 0; i < navBtns.length; i++) {
+          navBtns[i].addEventListener("click", function () {
+            switchTab(this.getAttribute("data-tab"));
+          });
+        }
+
+        var filterPills = document.querySelectorAll(".filter-pill");
+        for (var j = 0; j < filterPills.length; j++) {
+          filterPills[j].addEventListener("click", function () {
+            state.activeFilter = this.getAttribute("data-filter");
+            for (var k = 0; k < filterPills.length; k++) filterPills[k].classList.remove("active");
+            this.classList.add("active");
+            renderChallengesTab(computeStandings());
+          });
+        }
+
+        var feedSelect = document.getElementById("feed-team-select");
+        for (var tIdx = 0; tIdx < TEAMS.length; tIdx++) {
+          var opt = document.createElement("option");
+          opt.value = TEAMS[tIdx].id;
+          opt.textContent = TEAMS[tIdx].name;
+          feedSelect.appendChild(opt);
+        }
+        feedSelect.addEventListener("change", function () {
+          state.feedTeamFilter = this.value;
+          renderFeedTab();
+        });
+
+        // Capture Modal
+        document.getElementById("btn-close-modal").addEventListener("click", closeCaptureModal);
+        document.getElementById("capture-modal").addEventListener("click", function (ev) {
+          if (ev.target === this) closeCaptureModal();
+        });
+
+        document.getElementById("camera-input").addEventListener("change", function (ev) {
+          var file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          compressUploadedFile(file, function (err, res) {
+            if (err) {
+              showToast("Could not decode photo — try Simulate Snap.", "warn");
+              return;
+            }
+            setPreviewMedia(res.dataUrl, res.blob);
+          });
+        });
+
+        document.getElementById("btn-sim-snap").addEventListener("click", function () {
+          var ch = CHALLENGES.find(function (c) { return c.id === state.modalChallengeId; });
+          var tm = TEAMS.find(function (t) { return t.id === state.selectedTeamId; }) || TEAMS[0];
+          if (!ch) return;
+          generateSimulatedSnap(tm, ch, state.playerName, function (res) {
+            setPreviewMedia(res.dataUrl, res.blob);
+          });
+        });
+
+        document.getElementById("btn-submit-proof").addEventListener("click", function () {
+          var ch = CHALLENGES.find(function (c) { return c.id === state.modalChallengeId; });
+          if (!ch || !state.pendingDataUrl) return;
+          uploadPhotoAndSubmit(ch);
+        });
+
+        // Game Master Controls
+        document.getElementById("gm-start-btn").addEventListener("click", async function () {
+          var secs = computeEffectiveSeconds() || 3600;
+          await updateSessionFields({
+            is_running: true,
+            remaining_seconds: secs,
+            end_time: Date.now() + secs * 1000
+          });
+          showToast("Countdown started for all squads!", "success");
+        });
+
+        document.getElementById("gm-pause-btn").addEventListener("click", async function () {
+          var secs = computeEffectiveSeconds();
+          await updateSessionFields({
+            is_running: false,
+            remaining_seconds: secs,
+            end_time: null
+          });
+          showToast("Countdown paused at " + formatClock(secs), "warn");
+        });
+
+        document.getElementById("gm-plus5-btn").addEventListener("click", async function () {
+          var secs = computeEffectiveSeconds() + 300;
+          await updateSessionFields({
+            remaining_seconds: secs,
+            end_time: state.isRunning ? Date.now() + secs * 1000 : null
+          });
+          showToast("Added +5 minutes to clock.", "info");
+        });
+
+        var durBtns = document.querySelectorAll("[data-duration]");
+        for (var d = 0; d < durBtns.length; d++) {
+          durBtns[d].addEventListener("click", async function () {
+            var mins = Number(this.getAttribute("data-duration")) || 60;
+            var secs = mins * 60;
+            await updateSessionFields({
+              is_running: false,
+              remaining_seconds: secs,
+              end_time: null
+            });
+            showToast("Timer reset to " + mins + " minutes.", "info");
+          });
+        }
+
+        document.getElementById("gm-blitz-btn").addEventListener("click", async function () {
+          var nextBlitz = !state.doublePoints;
+          var patch = { double_points: nextBlitz };
+          if (nextBlitz) {
+            patch.broadcast_message = "2X DOUBLE POINTS BLITZ IS LIVE!";
+            patch.broadcast_id = Date.now();
+          }
+          await updateSessionFields(patch);
+          showToast(nextBlitz ? "2X Double Points Blitz ENABLED!" : "2X Blitz disabled.", "warn");
+        });
+
+        document.getElementById("gm-broadcast-send").addEventListener("click", async function () {
+          var txt = (document.getElementById("gm-broadcast-input").value || "").trim();
+          if (!txt) return;
+          await updateSessionFields({
+            broadcast_message: txt,
+            broadcast_id: Date.now()
+          });
+          showToast("Broadcast sent to all phones!", "warn");
+        });
+
+        var presets = document.querySelectorAll("[data-preset]");
+        for (var p = 0; p < presets.length; p++) {
+          presets[p].addEventListener("click", async function () {
+            var txt = this.getAttribute("data-preset");
+            document.getElementById("gm-broadcast-input").value = txt;
+            await updateSessionFields({
+              broadcast_message: txt,
+              broadcast_id: Date.now()
+            });
+            showToast("Broadcast sent to all phones!", "warn");
+          });
+        }
+
+        document.getElementById("btn-dismiss-broadcast").addEventListener("click", function () {
+          state.dismissedBroadcastId = state.broadcastId;
+          document.getElementById("broadcast-bar").classList.add("hidden");
+        });
+
+        // Settings & Setup Modals
+        document.getElementById("btn-open-settings").addEventListener("click", function () {
+          document.getElementById("cfg-url-input").value = state.supabaseUrl;
+          document.getElementById("cfg-key-input").value = state.supabaseKey;
+          document.getElementById("settings-modal").classList.remove("hidden");
+        });
+        document.getElementById("btn-close-settings").addEventListener("click", function () {
+          document.getElementById("settings-modal").classList.add("hidden");
+        });
+        document.getElementById("btn-reset-default-keys").addEventListener("click", function () {
+          document.getElementById("cfg-url-input").value = normalizeSupabaseUrl(DEFAULT_SUPABASE_URL);
+          document.getElementById("cfg-key-input").value = DEFAULT_SUPABASE_KEY;
+        });
+        document.getElementById("btn-save-settings").addEventListener("click", async function () {
+          saveCredentials(
+            document.getElementById("cfg-url-input").value,
+            document.getElementById("cfg-key-input").value
+          );
+          document.getElementById("settings-modal").classList.add("hidden");
+          await initSupabaseClient();
+          if (!document.getElementById("game-view").classList.contains("hidden")) {
+            await joinOrCreateSession(state.sessionCode);
+            renderAll();
+          }
+          showToast("Updated Supabase credentials.", "success");
+        });
+
+        function openSetupModal() {
+          document.getElementById("setup-modal").classList.remove("hidden");
+        }
+        document.getElementById("btn-open-setup-guide").addEventListener("click", openSetupModal);
+        document.getElementById("gm-setup-btn").addEventListener("click", openSetupModal);
+        document.getElementById("btn-close-setup").addEventListener("click", function () {
+          document.getElementById("setup-modal").classList.add("hidden");
+        });
+
+        document.getElementById("btn-copy-sql").addEventListener("click", function () {
+          var sql = document.getElementById("sql-snippet").textContent;
+          var ta = document.createElement("textarea");
+          ta.value = sql;
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            showToast("SQL script copied to clipboard!", "success");
+          } catch (e) {
+            showToast("Select and copy the SQL text above.", "info");
+          }
+          document.body.removeChild(ta);
+        });
+
+        document.getElementById("btn-recheck-supabase").addEventListener("click", async function () {
+          var ok = await initSupabaseClient();
+          if (ok) {
+            document.getElementById("setup-modal").classList.add("hidden");
+            if (!document.getElementById("game-view").classList.contains("hidden")) {
+              await joinOrCreateSession(state.sessionCode);
+              renderAll();
+            }
+            showToast("Connected to Supabase Live!", "success");
+          } else {
+            showToast("Tables still not detected — run the SQL in Supabase first.", "warn");
+          }
+        });
+
+        // Lightbox close
+        document.getElementById("btn-close-lightbox").addEventListener("click", function () {
+          document.getElementById("lightbox-modal").classList.add("hidden");
+        });
+        document.getElementById("lightbox-modal").addEventListener("click", function (ev) {
+          if (ev.target === this) document.getElementById("lightbox-modal").classList.add("hidden");
+        });
+      }
+
+      /* ====================================================================
+         8. BOOTSTRAP
+         ==================================================================== */
+      loadSavedCredentials();
+      renderLobbyTeams();
+      bindEvents();
+      startClockTicker();
+
+      if (typeof window.BroadcastChannel === "function") {
+        localBC = new BroadcastChannel("smq_offline_sync");
+        localBC.onmessage = function (ev) {
+          var msg = ev.data;
+          if (!msg || msg.senderId === senderId || msg.sessionCode !== state.sessionCode) return;
+          if (msg.payload) {
+            applySessionRow(msg.payload);
+            state.submissions = msg.payload.submissions || [];
+            renderAll();
+          }
+        };
+      }
+
+      initSupabaseClient();
+    })();
+  </script>
+</body>
+</html>
